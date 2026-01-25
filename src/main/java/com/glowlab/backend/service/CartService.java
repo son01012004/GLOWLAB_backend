@@ -2,6 +2,7 @@ package com.glowlab.backend.service;
 
 import com.glowlab.backend.dto.request.AddToCartRequest;
 import com.glowlab.backend.dto.request.CheckoutRequest;
+import com.glowlab.backend.dto.request.UpdateCartRequest;
 import com.glowlab.backend.dto.response.CartResponse;
 import com.glowlab.backend.dto.response.MessageResponse;
 import com.glowlab.backend.entity.*;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -146,5 +148,50 @@ public class CartService {
         cartItemRepository.deleteByCartId(cart.getId());
 
         return new MessageResponse("Order placed successfully! Order ID: " + order.getId());
+    }
+    // 4. XÓA SẢN PHẨM KHỎI GIỎ (REMOVE)
+    @Transactional
+    public MessageResponse removeFromCart(UUID productId) {
+        User user = getCurrentUser();
+        Cart cart = cartRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("Cart not found"));
+
+        // Tìm item trong list
+        CartItem itemToRemove = cart.getItems().stream()
+                .filter(item -> item.getProduct().getId().equals(productId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Product not found in cart"));
+
+        // Xóa khỏi list và xóa trong DB
+        cart.getItems().remove(itemToRemove);
+        cartItemRepository.delete(itemToRemove);
+
+        return new MessageResponse("Item removed from cart");
+    }
+
+    // 5. CẬP NHẬT SỐ LƯỢNG (UPDATE QUANTITY)
+    @Transactional
+    public MessageResponse updateCartItemQuantity(UpdateCartRequest request) {
+        User user = getCurrentUser();
+        Cart cart = cartRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("Cart not found"));
+
+        CartItem itemToUpdate = cart.getItems().stream()
+                .filter(item -> item.getProduct().getId().equals(request.getProductId()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Product not found in cart"));
+
+        // Logic thông minh: Nếu số lượng <= 0 thì coi như xóa luôn
+        if (request.getQuantity() <= 0) {
+            cart.getItems().remove(itemToUpdate);
+            cartItemRepository.delete(itemToUpdate);
+            return new MessageResponse("Item removed from cart due to zero quantity");
+        }
+
+        // Cập nhật số lượng mới
+        itemToUpdate.setQuantity(request.getQuantity());
+        cartItemRepository.save(itemToUpdate);
+
+        return new MessageResponse("Cart item updated successfully");
     }
 }

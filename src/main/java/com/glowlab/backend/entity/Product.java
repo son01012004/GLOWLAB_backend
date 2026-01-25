@@ -41,10 +41,20 @@ public class Product {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+    
+    @Column(name = "skin_type")
+    private String skinType;
 
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         if (isActive == null) isActive = true;
     }
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "product_ingredients", // 👈 Khớp với tên bảng trung gian của bạn
+        joinColumns = @JoinColumn(name = "product_id"),
+        inverseJoinColumns = @JoinColumn(name = "ingredient_id")
+    )
+    private java.util.Set<Ingredient> ingredients = new java.util.HashSet<>();
 }

@@ -51,7 +51,10 @@ public class WebSecurityConfig {
                 // Cho phép truy cập công khai vào các API Auth và Swagger
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers("/api/v1/products/**").permitAll() // Guest được xem sản phẩm
-                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").permitAll()
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/api/v1/payment/**").permitAll()
+                .requestMatchers("/api/v1/products/**").permitAll()
+                .requestMatchers("/api/v1/admin/**").authenticated()
                 // Còn lại bắt buộc phải đăng nhập
                 .anyRequest().authenticated()
             );
